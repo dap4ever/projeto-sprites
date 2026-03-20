@@ -10,6 +10,7 @@ const {
   buildFramePrompt,
   buildNegativePrompt,
   listConceptVariants,
+  resolveAnimationPreset,
   resolveMotionStyle,
 } = require('./prompt-builder');
 const { checkStableDiffusionHealth, generateImage, getApiUrls, API_HINT } = require('./imageGenerator');
@@ -35,7 +36,9 @@ async function generateSprite(characterType, opts = {}) {
   }
 
   const nDirections = sanitizeDirections(opts.nDirections || 4);
-  const frameCount = sanitizeFrameCount(opts.frameCount || 4);
+  const animationName = String(opts.animationName || 'walk').toLowerCase();
+  const animationPreset = resolveAnimationPreset(animationName);
+  const frameCount = sanitizeFrameCount(opts.frameCount || animationPreset.defaultFrames);
   const motionStyle = resolveMotionStyle(opts.motionStyle || 'dynamic');
   const variant = sanitizeVariant(opts.variant || 1);
   const profile = buildCharacterProfile(characterType, {
@@ -84,7 +87,9 @@ async function generateSprite(characterType, opts = {}) {
         frameIndex,
         frameCount,
         motionStyle: motionStyle.label,
+        animationName,
         variant,
+        hasReferenceImage: Boolean(opts.referenceImagePath),
         canvasSize,
         transparentBackground: true,
       });
@@ -126,8 +131,8 @@ async function generateSprite(characterType, opts = {}) {
     animPaths,
     zipPath: null,
     nDirections,
-    animationName: opts.animationName || 'walk',
-    animationTemplateId: `sd-${opts.animationName || 'walk'}`,
+    animationName,
+    animationTemplateId: `sd-${animationName}`,
     generatedAt: new Date().toISOString(),
     seed,
     motionStyle: motionStyle.label,
@@ -156,11 +161,16 @@ async function generateConceptPreview(profile, opts = {}) {
     onStatus(`[generator] Rendering concept ${variant.id}/4 (${variant.label})...`);
 
     await generateImage({
-      prompt: buildConceptPrompt(profile, { variant: variant.id, canvasSize }),
+      prompt: buildConceptPrompt(profile, {
+        variant: variant.id,
+        canvasSize,
+        hasReferenceImage: Boolean(opts.referenceImagePath),
+      }),
+      // For now the uploaded reference influences prompt wording; image-conditioned generation can be added next.
       negativePrompt,
       width: canvasSize,
       height: canvasSize,
-      steps: Math.max(18, steps),
+      steps: Math.min(12, Math.max(8, steps)),
       seed: deterministicSeed(profile.key, 'preview', `${profile.name}|${variant.id}`),
       cfgScale,
       samplerName,

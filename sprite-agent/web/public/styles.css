@@ -1,0 +1,237 @@
+:root {
+  --bg: #f4efe1;
+  --panel: rgba(255, 250, 238, 0.88);
+  --ink: #1b1b1b;
+  --muted: #5d5a52;
+  --accent: #d96a1d;
+  --accent-deep: #8a3110;
+  --line: rgba(27, 27, 27, 0.12);
+  --shadow: 0 18px 45px rgba(74, 43, 18, 0.14);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  color: var(--ink);
+  font-family: "Trebuchet MS", "Segoe UI", sans-serif;
+  background:
+    radial-gradient(circle at top left, rgba(255, 199, 133, 0.45), transparent 24%),
+    radial-gradient(circle at right 20%, rgba(214, 106, 29, 0.16), transparent 28%),
+    linear-gradient(180deg, #f8f4ea 0%, #ede2cd 100%);
+  min-height: 100vh;
+}
+
+.app-shell {
+  width: min(1180px, calc(100% - 32px));
+  margin: 0 auto;
+  padding: 36px 0 52px;
+}
+
+.hero {
+  margin-bottom: 24px;
+}
+
+.eyebrow {
+  text-transform: uppercase;
+  letter-spacing: 0.18em;
+  font-size: 0.78rem;
+  color: var(--accent-deep);
+  margin-bottom: 10px;
+}
+
+h1, h2 {
+  font-family: Georgia, "Times New Roman", serif;
+  margin: 0 0 10px;
+}
+
+h1 {
+  font-size: clamp(2.1rem, 4vw, 4rem);
+  line-height: 0.98;
+  max-width: 12ch;
+}
+
+.hero-copy,
+.panel-copy {
+  color: var(--muted);
+  max-width: 70ch;
+}
+
+.status-pill {
+  display: inline-flex;
+  margin-top: 14px;
+  padding: 10px 14px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.8);
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow);
+}
+
+.panel-grid {
+  display: grid;
+  grid-template-columns: 360px 1fr;
+  gap: 18px;
+  margin-bottom: 18px;
+}
+
+.panel {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow);
+  border-radius: 24px;
+  padding: 22px;
+  backdrop-filter: blur(14px);
+}
+
+form {
+  display: grid;
+  gap: 14px;
+}
+
+label {
+  display: grid;
+  gap: 8px;
+  font-weight: 600;
+}
+
+input[type="text"],
+input[type="number"],
+textarea,
+select,
+input[type="file"] {
+  width: 100%;
+  border: 1px solid rgba(27, 27, 27, 0.18);
+  border-radius: 14px;
+  padding: 12px 14px;
+  background: rgba(255, 255, 255, 0.88);
+  color: var(--ink);
+  font: inherit;
+}
+
+textarea {
+  resize: vertical;
+}
+
+.row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.primary {
+  border: 0;
+  border-radius: 16px;
+  padding: 14px 16px;
+  background: linear-gradient(135deg, var(--accent) 0%, #f0913d 100%);
+  color: white;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.primary:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.concept-board {
+  min-height: 180px;
+  border: 1px dashed rgba(27, 27, 27, 0.22);
+  border-radius: 18px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(255, 255, 255, 0.52);
+  overflow: hidden;
+}
+
+.concept-board img {
+  width: 100%;
+  display: block;
+  image-rendering: pixelated;
+}
+
+.concept-board.empty {
+  color: var(--muted);
+}
+
+.loading-box {
+  color: var(--muted);
+  text-align: center;
+  padding: 24px;
+  max-width: 28ch;
+  line-height: 1.5;
+}
+
+.variant-picker {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 14px;
+}
+
+.variant-chip {
+  border: 1px solid rgba(27, 27, 27, 0.14);
+  background: rgba(255, 255, 255, 0.9);
+  border-radius: 999px;
+  padding: 10px 14px;
+  cursor: pointer;
+}
+
+.variant-chip.active {
+  background: var(--accent-deep);
+  color: white;
+}
+
+.animation-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.animation-card {
+  background: rgba(255, 255, 255, 0.8);
+  border: 1px solid rgba(27, 27, 27, 0.12);
+  border-radius: 18px;
+  padding: 14px;
+  align-items: center;
+}
+
+.animation-card span {
+  font-size: 1.05rem;
+}
+
+.result-box,
+.output-links {
+  margin-top: 14px;
+}
+
+.output-links a {
+  display: block;
+  color: var(--accent-deep);
+  margin-bottom: 8px;
+  text-decoration: none;
+}
+
+@media (max-width: 920px) {
+  .panel-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .animation-grid {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+@media (max-width: 560px) {
+  .app-shell {
+    width: min(100% - 20px, 100%);
+    padding-top: 20px;
+  }
+
+  .row,
+  .animation-grid {
+    grid-template-columns: 1fr;
+  }
+}

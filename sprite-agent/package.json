@@ -8,6 +8,7 @@
   },
   "scripts": {
     "start": "node agent/index.js",
+    "web": "node web/server.js",
     "setup": "node scripts/setup.js",
     "prestart": "node scripts/setup.js --check",
     "generate": "node agent/index.js",

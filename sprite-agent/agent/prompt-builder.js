@@ -127,14 +127,17 @@ function resolveConceptVariant(variant) {
 function buildCharacterProfile(characterType, overrides = {}) {
   const key = String(characterType || 'wizard').toLowerCase().trim();
   const preset = CHARACTER_PRESETS[key] || buildGenericPreset(characterType);
+  const promptBase = overrides.promptBase || overrides.description || preset.description;
+  const baseColors = overrides.baseColors || preset.baseColors;
+  const silhouette = overrides.silhouette || preset.silhouette;
 
   return {
     name: preset.name,
     key,
     size: overrides.size || 64,
-    promptBase: preset.description,
-    baseColors: preset.baseColors,
-    silhouette: preset.silhouette,
+    promptBase,
+    baseColors,
+    silhouette,
     motionStyle: overrides.motionStyle || 'dynamic',
     nDirections: overrides.nDirections || 4,
     frameCount: overrides.frameCount || 4,
