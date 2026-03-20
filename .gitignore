@@ -1,0 +1,12 @@
+.DS_Store
+Thumbs.db
+tmp/
+
+sprite-agent/.env
+sprite-agent/node_modules/
+sprite-agent/output/*/
+!sprite-agent/output/.gitkeep
+sprite-agent/__pycache__/
+sprite-agent/*.log
+sprite-agent/.venv/
+sprite-agent/venv/
