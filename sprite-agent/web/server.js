@@ -9,7 +9,9 @@ const multer = require('multer');
 const fse = require('fs-extra');
 
 const { generateSprite } = require('../agent/sprite-generator');
-const { checkStableDiffusionHealth } = require('../agent/imageGenerator');
+const { getProviderStatus, listStableDiffusionModels, resolveImageProvider } = require('../agent/imageGenerator');
+const { enhancePixelPrompt, isOpenAIConfigured } = require('../agent/prompt-director');
+const { isGeminiConfigured } = require('../agent/gemini-enhancer');
 const { listAnimationPresets, listConceptVariants, listPresets } = require('../agent/prompt-builder');
 
 const app = express();
@@ -30,10 +32,27 @@ app.get('/', (_req, res) => {
 });
 
 app.get('/api/bootstrap', async (_req, res) => {
-  const health = await checkStableDiffusionHealth();
+  const [providerStatus, models] = await Promise.all([
+    getProviderStatus(),
+    listStableDiffusionModels(),
+  ]);
   res.json({
     ok: true,
-    backend: health,
+    backend: providerStatus,
+    models,
+    imageProvider: providerStatus.selected,
+    providers: [
+      { value: 'google', label: 'Google Image' },
+      { value: 'sdnext', label: 'SD.Next' },
+    ],
+    openai: {
+      configured: isOpenAIConfigured(),
+      model: process.env.OPENAI_TEXT_MODEL || 'gpt-5-nano',
+    },
+    gemini: {
+      configured: isGeminiConfigured(),
+      model: process.env.GEMINI_MODEL || 'gemini-2.5-flash',
+    },
     presets: listPresets(),
     variants: listConceptVariants(),
     animations: listAnimationPresets(),
@@ -49,6 +68,14 @@ app.post('/api/concepts', upload.single('referenceImage'), async (req, res) => {
     await fse.ensureDir(sessionDir);
 
     const form = normalizeForm(req.body, req.file);
+    const promptGuide = await enhancePixelPrompt({
+      prompt: form.description,
+      characterName: form.characterName,
+      pixelSize: form.pixelSize,
+      colorCount: form.colorCount,
+      demographic: form.demographic,
+      presentation: form.presentation,
+    });
     const previewOutputDir = path.join(sessionDir, 'preview');
 
     const manifest = await generateSprite(form.characterName, {
@@ -57,17 +84,29 @@ app.post('/api/concepts', upload.single('referenceImage'), async (req, res) => {
       variant: 1,
       referenceImagePath: form.referenceImagePath,
       characterOverrides: {
-        description: form.description,
+        description: promptGuide.prompt,
         demographic: form.demographic,
         presentation: form.presentation,
-        size: form.size,
+        size: form.pixelSize,
+        colorCount: form.colorCount,
+        promptBase: promptGuide.prompt,
+        baseColors: promptGuide.paletteHint || undefined,
       },
+      frameSize: form.pixelSize,
+      canvasSize: form.canvasSize,
+      provider: form.imageProvider,
+      baseModel: form.baseModel,
     });
 
     const session = {
       id: sessionId,
       createdAt: new Date().toISOString(),
-      form,
+      form: {
+        ...form,
+        originalDescription: form.description,
+        description: promptGuide.prompt,
+      },
+      promptGuide,
       previewManifest: manifest,
     };
     await writeSession(sessionId, session);
@@ -77,6 +116,7 @@ app.post('/api/concepts', upload.single('referenceImage'), async (req, res) => {
       sessionId,
       conceptSheetUrl: toOutputUrl(manifest.conceptSheetPath),
       variants: manifest.previewVariants,
+      promptGuide,
     });
   } catch (error) {
     res.status(500).json({ ok: false, error: error.message });
@@ -119,15 +159,22 @@ app.post('/api/generate', async (req, res) => {
           description: session.form.description,
           demographic: session.form.demographic,
           presentation: session.form.presentation,
-          size: session.form.size,
+          size: session.form.pixelSize,
+          colorCount: session.form.colorCount,
+          promptBase: session.form.description,
+          baseColors: session.promptGuide?.paletteHint || undefined,
         },
+        frameSize: session.form.pixelSize,
+        canvasSize: session.form.canvasSize,
+        provider: session.form.imageProvider,
+        baseModel: session.form.baseModel,
       });
 
       outputs.push({
         animationName,
         outputDir,
-        manifestPath: toOutputUrl(path.join(outputDir, 'generation-manifest.json')),
-        framesDir: toOutputUrl(path.join(outputDir, 'frames')),
+        manifestPath: toOutputUrl(path.join(manifest.outputDir, 'generation-manifest.json')),
+        framesDir: toOutputUrl(path.join(manifest.outputDir, 'frames')),
       });
     }
 
@@ -155,15 +202,34 @@ function normalizeForm(body, file) {
   const description = rawDescription
     .replace(/\s+/g, ' ')
     .slice(0, 220);
+  const pixelSize = sanitizePixelSize(body.pixelSize || body.size || '64');
 
   return {
     characterName: String(body.characterName || body.character || 'wizard').trim(),
     description,
     demographic: String(body.demographic || 'adult').trim(),
     presentation: String(body.presentation || 'neutral').trim(),
-    size: parseInt(body.size || '48', 10),
+    imageProvider: resolveImageProvider(body.imageProvider),
+    pixelSize,
+    colorCount: sanitizeColorCount(body.colorCount || '8'),
+    baseModel: String(body.baseModel || '').trim(),
+    canvasSize: Math.max(256, pixelSize * 4),
     referenceImagePath: file ? file.path : null,
   };
+}
+
+function sanitizePixelSize(value) {
+  const n = Number(value || 64);
+  if (!Number.isFinite(n)) return 64;
+  if (n <= 32) return 32;
+  if (n <= 64) return 64;
+  return 128;
+}
+
+function sanitizeColorCount(value) {
+  const n = Number(value || 8);
+  if (!Number.isFinite(n)) return 8;
+  return Math.max(2, Math.min(32, Math.round(n)));
 }
 
 async function ensureDirs() {

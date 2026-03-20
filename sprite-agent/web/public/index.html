@@ -10,26 +10,56 @@
   <main class="app-shell">
     <section class="hero">
       <p class="eyebrow">Sprite Agent Studio</p>
-      <h1>Escolha o conceito primeiro. Gere a animação depois.</h1>
+      <h1>Escolha tamanho, modelo, cores e prompt. Gere o sprite e anime depois.</h1>
       <p class="hero-copy">
-        Fluxo pensado para pixel art de personagem: texto ou referência visual, 4 conceitos lado a lado,
-        escolha manual da variante e geração final de <strong>idle</strong>, <strong>walk</strong>,
-        <strong>run</strong> e <strong>hurt</strong>.
+        Fluxo pensado para ficar mais proximo de um gerador de pixel art direto:
+        <strong>prompt</strong>, <strong>32x32 / 64x64 / 128x128</strong>, <strong>modelo base</strong>,
+        <strong>quantidade de cores</strong>, preview com variantes e depois animacao.
       </p>
       <div id="backendStatus" class="status-pill">Verificando backend...</div>
+      <div id="aiStatus" class="status-note"></div>
     </section>
 
     <section class="panel-grid">
       <form id="conceptForm" class="panel form-panel">
-        <h2>1. Character Setup</h2>
+        <h2>1. Image Gen</h2>
         <label>
-          Nome ou arquétipo
+          Nome interno
           <input type="text" name="characterName" placeholder="wizard, shinobi, bounty hunter..." value="wizard" required />
         </label>
         <label>
-          Descrição visual
-          <textarea name="description" rows="4" placeholder="adult female sci-fi hunter, orange visor, compact armor, metroidvania energy"></textarea>
+          Prompt
+          <textarea name="description" rows="4" placeholder="flaming sword, fantasy knight, sci-fi hunter, slime mage...">wizard with blue robe, long beard, magic staff</textarea>
         </label>
+        <div class="row">
+          <label>
+            Tamanho
+            <select name="pixelSize">
+              <option value="32">32x32</option>
+              <option value="64" selected>64x64</option>
+              <option value="128">128x128</option>
+            </select>
+          </label>
+          <label>
+            Cores
+            <input type="number" name="colorCount" min="2" max="32" value="8" />
+          </label>
+        </div>
+        <div class="row">
+          <label>
+            Engine
+            <select name="imageProvider" id="imageProviderSelect">
+              <option value="google">Google Image</option>
+              <option value="sdnext">SD.Next</option>
+            </select>
+          </label>
+          <label>
+            Modelo base
+            <select name="baseModel" id="baseModelSelect">
+              <option value="">Automatico</option>
+            </select>
+          </label>
+        </div>
         <div class="row">
           <label>
             Perfil
@@ -40,24 +70,25 @@
             </select>
           </label>
           <label>
-            Apresentação
+            Apresentacao
             <select name="presentation">
               <option value="neutral">Neutra</option>
               <option value="masculine">Masculina</option>
               <option value="feminine">Feminina</option>
             </select>
           </label>
+          <label>
+            Referencia opcional
+            <input type="file" name="referenceImage" accept="image/*" />
+          </label>
         </div>
-        <label>
-          Referência opcional
-          <input type="file" name="referenceImage" accept="image/*" />
-        </label>
         <button type="submit" class="primary">Gerar 4 conceitos</button>
       </form>
 
       <section class="panel preview-panel">
         <h2>2. Concept Board</h2>
-        <p class="panel-copy">A folha com as 4 opções vai aparecer aqui. Depois escolha a variante.</p>
+        <p class="panel-copy">A folha com as 4 opcoes aparece aqui. Escolha a variante mais proxima do sprite que voce quer.</p>
+        <div id="promptGuide" class="prompt-guide" hidden></div>
         <div id="conceptBoard" class="concept-board empty">Nenhum preview gerado ainda.</div>
         <div id="variantPicker" class="variant-picker"></div>
       </section>
@@ -65,7 +96,7 @@
 
     <section class="panel generation-panel">
       <h2>3. Animations</h2>
-      <p class="panel-copy">Selecione só o que você realmente precisa. Os padrões já são curtos e jogáveis.</p>
+      <p class="panel-copy">Depois do sprite base, selecione so as animacoes que fazem sentido para esse personagem.</p>
       <form id="animationForm">
         <div class="animation-grid">
           <label class="animation-card">
@@ -89,7 +120,7 @@
             <input type="number" name="hurtFrames" min="2" max="4" value="2" />
           </label>
         </div>
-        <button type="submit" class="primary" id="generateButton" disabled>Gerar animações</button>
+        <button type="submit" class="primary" id="generateButton" disabled>Gerar animacoes</button>
       </form>
       <div id="generationStatus" class="result-box">Escolha um conceito primeiro.</div>
       <div id="outputLinks" class="output-links"></div>

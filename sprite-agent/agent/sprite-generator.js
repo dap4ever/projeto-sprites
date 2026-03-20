@@ -48,8 +48,8 @@ async function generateSprite(characterType, opts = {}) {
     motionStyle: motionStyle.label,
   });
   const seed = deterministicSeed(profile.key, motionStyle.label, `${profile.name}|${variant}`);
-  const frameSize = parseInt(process.env.SPRITE_FRAME_SIZE || '64', 10);
-  const canvasSize = parseInt(process.env.SD_CANVAS_SIZE || '256', 10);
+  const frameSize = sanitizePixelSize(opts.frameSize || profile.size || process.env.SPRITE_FRAME_SIZE || '64');
+  const canvasSize = sanitizeCanvasSize(opts.canvasSize || resolveCanvasSize(frameSize, process.env.SD_CANVAS_SIZE));
   const steps = parseInt(process.env.SD_STEPS || '24', 10);
   const cfgScale = parseFloat(process.env.SD_CFG_SCALE || '7.5');
   const samplerName = process.env.SD_SAMPLER || 'Euler';
@@ -65,6 +65,8 @@ async function generateSprite(characterType, opts = {}) {
       cfgScale,
       samplerName,
       onStatus,
+      provider: opts.provider,
+      baseModel: opts.baseModel,
     });
   }
 
@@ -109,6 +111,8 @@ async function generateSprite(characterType, opts = {}) {
         samplerName,
         outPath,
         finalSize: frameSize,
+        provider: opts.provider,
+        baseModel: opts.baseModel,
       });
 
       animPaths[direction].push(outPath);
@@ -176,6 +180,9 @@ async function generateConceptPreview(profile, opts = {}) {
       samplerName,
       outPath,
       finalSize: frameSize,
+      provider: opts.provider,
+      baseModel: opts.baseModel,
+      removeBackground: false,
     });
 
     generated.push({ ...variant, path: outPath });
@@ -228,6 +235,29 @@ function sanitizeVariant(value) {
   const n = Number(value || 1);
   if (!Number.isFinite(n)) return 1;
   return Math.max(1, Math.min(4, Math.round(n)));
+}
+
+function sanitizePixelSize(value) {
+  const n = Number(value || 64);
+  if (!Number.isFinite(n)) return 64;
+  if (n <= 32) return 32;
+  if (n <= 64) return 64;
+  return 128;
+}
+
+function sanitizeCanvasSize(value) {
+  const n = Number(value || 256);
+  if (!Number.isFinite(n)) return 256;
+  return Math.max(128, Math.min(1024, Math.round(n)));
+}
+
+function resolveCanvasSize(frameSize, fallback) {
+  const configured = Number(fallback || 0);
+  if (Number.isFinite(configured) && configured >= frameSize) {
+    return configured;
+  }
+
+  return Math.max(256, frameSize * 4);
 }
 
 function deterministicSeed(characterKey, motionStyle, name) {

@@ -13,6 +13,8 @@ const DEFAULT_CFG_SCALE = 7.5;
 const DEFAULT_SAMPLER = 'Euler';
 const DEFAULT_FINAL_SIZE = 64;
 const DEFAULT_BG_KEY = { r: 255, g: 0, b: 255 };
+const DEFAULT_IMAGE_PROVIDER = 'google';
+const DEFAULT_GOOGLE_IMAGE_MODEL = 'gemini-2.5-flash-image';
 const API_HINT = 'Start AUTOMATIC1111 / Forge with API enabled (commonly `--api`) or set SD_API_URLS to a reachable `/sdapi/v1` endpoint.';
 
 function getApiUrls() {
@@ -25,6 +27,15 @@ function getApiUrls() {
   return [...new Set([...configuredUrls, ...DEFAULT_API_URLS])];
 }
 
+function resolveImageProvider(provider) {
+  const value = String(provider || process.env.IMAGE_PROVIDER || DEFAULT_IMAGE_PROVIDER).trim().toLowerCase();
+  return value === 'sdnext' ? 'sdnext' : 'google';
+}
+
+function isGoogleConfigured() {
+  return Boolean(String(process.env.GEMINI_API_KEY || '').trim());
+}
+
 async function checkStableDiffusionHealth() {
   const urls = getApiUrls();
 
@@ -35,7 +46,6 @@ async function checkStableDiffusionHealth() {
         return { ok: true, baseUrl };
       }
     } catch (err) {
-      // Try the next URL
       if (err.response) {
         continue;
       }
@@ -49,7 +59,163 @@ async function checkStableDiffusionHealth() {
   };
 }
 
+async function checkGoogleImageHealth() {
+  if (!isGoogleConfigured()) {
+    return {
+      ok: false,
+      provider: 'google',
+      model: process.env.GOOGLE_IMAGE_MODEL || DEFAULT_GOOGLE_IMAGE_MODEL,
+      error: 'GEMINI_API_KEY is not configured.',
+    };
+  }
+
+  return {
+    ok: true,
+    provider: 'google',
+    model: process.env.GOOGLE_IMAGE_MODEL || DEFAULT_GOOGLE_IMAGE_MODEL,
+  };
+}
+
+async function getProviderStatus() {
+  const [google, sdnext] = await Promise.all([
+    checkGoogleImageHealth(),
+    checkStableDiffusionHealth(),
+  ]);
+
+  const selected = resolveImageProvider();
+  const current = selected === 'google' ? google : sdnext;
+
+  return {
+    ok: Boolean(current?.ok),
+    selected,
+    google,
+    sdnext,
+  };
+}
+
+async function listStableDiffusionModels() {
+  const health = await checkStableDiffusionHealth();
+  if (!health.ok) {
+    return [];
+  }
+
+  try {
+    const response = await axios.get(`${health.baseUrl}/sdapi/v1/sd-models`, { timeout: 30_000 });
+    const models = Array.isArray(response.data) ? response.data : [];
+
+    return models.map((model) => ({
+      title: model?.title || model?.model_name || model?.filename || 'Unknown model',
+      value: model?.title || model?.model_name || model?.filename || 'Unknown model',
+      name: model?.model_name || model?.title || model?.filename || 'Unknown model',
+    }));
+  } catch (_error) {
+    return [];
+  }
+}
+
 async function generateImage(options) {
+  const provider = resolveImageProvider(options.provider);
+  if (provider === 'sdnext') {
+    return generateImageWithSdNext(options);
+  }
+
+  return generateImageWithGoogle(options);
+}
+
+async function generateImageWithGoogle(options) {
+  const {
+    prompt,
+    width = DEFAULT_WIDTH,
+    height = DEFAULT_HEIGHT,
+    outPath,
+    finalSize = DEFAULT_FINAL_SIZE,
+    backgroundKeyColor = DEFAULT_BG_KEY,
+    removeBackground = true,
+  } = options;
+
+  if (!prompt) {
+    throw new Error('generateImage requires a prompt');
+  }
+
+  const apiKey = String(process.env.GEMINI_API_KEY || '').trim();
+  if (!apiKey) {
+    throw new Error('GEMINI_API_KEY is required for the Google image provider.');
+  }
+
+  const model = String(process.env.GOOGLE_IMAGE_MODEL || DEFAULT_GOOGLE_IMAGE_MODEL).trim();
+  const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'x-goog-api-key': apiKey,
+    },
+    body: JSON.stringify({
+      contents: [
+        {
+          role: 'user',
+          parts: [
+            {
+              text: [
+                prompt,
+                `target canvas ${width}x${height}`,
+                'single final image',
+              ].join(', '),
+            },
+          ],
+        },
+      ],
+      generationConfig: {
+        responseModalities: ['TEXT', 'IMAGE'],
+      },
+    }),
+  });
+
+  if (!response.ok) {
+    const errorText = await response.text();
+    throw new Error(`Google image generation failed: ${response.status} ${errorText.slice(0, 300)}`);
+  }
+
+  const data = await response.json();
+  const imageBase64 = extractGoogleImage(data);
+  if (!imageBase64) {
+    throw new Error('Google image response did not include image data.');
+  }
+
+  const image = await Jimp.read(Buffer.from(imageBase64, 'base64'));
+
+  if (finalSize && finalSize !== image.bitmap.width) {
+    image.resize(finalSize, finalSize, Jimp.RESIZE_NEAREST_NEIGHBOR);
+  }
+
+  if (removeBackground) {
+    await removeBackgroundKey(image, backgroundKeyColor, 55);
+  }
+
+  if (outPath) {
+    await fs.ensureDir(path.dirname(outPath));
+    await image.writeAsync(outPath);
+    return outPath;
+  }
+
+  return image;
+}
+
+function extractGoogleImage(data) {
+  const candidates = Array.isArray(data?.candidates) ? data.candidates : [];
+  for (const candidate of candidates) {
+    const parts = Array.isArray(candidate?.content?.parts) ? candidate.content.parts : [];
+    for (const part of parts) {
+      const inlineData = part?.inlineData || part?.inline_data;
+      if (inlineData?.data) {
+        return inlineData.data;
+      }
+    }
+  }
+
+  return null;
+}
+
+async function generateImageWithSdNext(options) {
   const {
     prompt,
     negativePrompt = '',
@@ -62,6 +228,7 @@ async function generateImage(options) {
     outPath,
     finalSize = DEFAULT_FINAL_SIZE,
     backgroundKeyColor = DEFAULT_BG_KEY,
+    removeBackground = true,
   } = options;
 
   if (!prompt) {
@@ -71,7 +238,7 @@ async function generateImage(options) {
   let lastError;
   for (const baseUrl of getApiUrls()) {
     try {
-      await ensureCheckpointSelected(baseUrl);
+      await ensureCheckpointSelected(baseUrl, options.baseModel);
 
       const response = await postTxt2Img(baseUrl, {
         prompt,
@@ -96,7 +263,9 @@ async function generateImage(options) {
         image.resize(finalSize, finalSize, Jimp.RESIZE_NEAREST_NEIGHBOR);
       }
 
-      await removeBackgroundKey(image, backgroundKeyColor, 55);
+      if (removeBackground) {
+        await removeBackgroundKey(image, backgroundKeyColor, 55);
+      }
 
       if (outPath) {
         await fs.ensureDir(path.dirname(outPath));
@@ -108,7 +277,6 @@ async function generateImage(options) {
     } catch (err) {
       lastError = err;
       if (!err.code || err.code !== 'ECONNREFUSED') {
-        // Non-connection errors should surface immediately.
         throw err;
       }
     }
@@ -117,7 +285,7 @@ async function generateImage(options) {
   throw new Error(`Stable Diffusion API is not reachable on any configured port. Last error: ${lastError?.message || 'unknown'}`);
 }
 
-async function ensureCheckpointSelected(baseUrl) {
+async function ensureCheckpointSelected(baseUrl, requestedModel) {
   const [optionsResponse, modelsResponse] = await Promise.all([
     axios.get(`${baseUrl}/sdapi/v1/options`, { timeout: 30000 }),
     axios.get(`${baseUrl}/sdapi/v1/sd-models`, { timeout: 30000 }),
@@ -129,21 +297,37 @@ async function ensureCheckpointSelected(baseUrl) {
   }
 
   const currentCheckpoint = String(optionsResponse.data?.sd_model_checkpoint || '').trim();
+  const desiredModel = resolveDesiredModel(availableModels, requestedModel);
   const selectedModel = availableModels.find((model) =>
     model?.title === currentCheckpoint ||
     model?.model_name === currentCheckpoint ||
     model?.filename === currentCheckpoint
   );
 
-  if (selectedModel) {
+  if (selectedModel && (!desiredModel || selectedModel.title === desiredModel.title)) {
     return;
   }
 
   await axios.post(
     `${baseUrl}/sdapi/v1/options`,
-    { sd_model_checkpoint: availableModels[0].title || availableModels[0].model_name || availableModels[0].filename },
+    { sd_model_checkpoint: desiredModel?.title || availableModels[0].title || availableModels[0].model_name || availableModels[0].filename },
     { timeout: 30000 }
   );
+}
+
+function resolveDesiredModel(models, requestedModel) {
+  const target = String(requestedModel || '').trim().toLowerCase();
+  if (!target) return null;
+
+  return models.find((model) => {
+    const candidates = [
+      model?.title,
+      model?.model_name,
+      model?.filename,
+    ].filter(Boolean).map((value) => String(value).toLowerCase());
+
+    return candidates.some((candidate) => candidate === target || candidate.includes(target));
+  }) || null;
 }
 
 async function postTxt2Img(baseUrl, params) {
@@ -216,6 +400,10 @@ function colorDistance(r1, g1, b1, r2, g2, b2) {
 module.exports = {
   getApiUrls,
   API_HINT,
+  resolveImageProvider,
   checkStableDiffusionHealth,
+  checkGoogleImageHealth,
+  getProviderStatus,
+  listStableDiffusionModels,
   generateImage,
 };

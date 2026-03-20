@@ -79,23 +79,23 @@ const ANIMATION_PRESETS = {
 const CONCEPT_VARIANTS = [
   {
     id: 1,
-    label: 'arcade-hero',
-    prompt: 'bright 16-bit action-platformer hero design, bold primary shapes, iconic console silhouette',
+    label: 'front-clean',
+    prompt: 'front-facing full body sprite, neutral pose, maximum readability',
   },
   {
     id: 2,
-    label: 'adventure-fantasy',
-    prompt: 'classic 16-bit fantasy adventure sprite, rich color blocking, premium console-era readability',
+    label: 'three-quarter',
+    prompt: 'slight 3/4 front angle, clear silhouette, same character design',
   },
   {
     id: 3,
-    label: 'sci-fi-hunter',
-    prompt: '16-bit sci-fi action sprite, strong armor or suit shapes, compact heroic silhouette',
+    label: 'heroic-pose',
+    prompt: 'confident standing pose, same outfit and same character identity',
   },
   {
     id: 4,
-    label: 'speedy-rival',
-    prompt: 'fast mascot-platformer rival design, high contrast, energetic silhouette, expressive limbs',
+    label: 'simple-blocky',
+    prompt: 'simplified sprite shapes, strong color blocking, very readable silhouette',
   },
 ];
 
@@ -141,6 +141,7 @@ function buildCharacterProfile(characterType, overrides = {}) {
     motionStyle: overrides.motionStyle || 'dynamic',
     nDirections: overrides.nDirections || 4,
     frameCount: overrides.frameCount || 4,
+    colorCount: overrides.colorCount || 8,
     tags: preset.tags || [key],
     demographic: overrides.demographic || 'adult',
     presentation: overrides.presentation || 'neutral',
@@ -153,19 +154,23 @@ function buildConceptPrompt(profile, options = {}) {
   const reference = options.hasReferenceImage ? 'inspired by the uploaded character reference image' : '';
 
   return [
-    `pixel art character concept sprite of a ${profile.promptBase}`,
+    `pixel art sprite of ${profile.promptBase}`,
     variant.prompt,
-    `inspired by iconic 16-bit console sprite quality like platformer and action adventure games`,
+    `single character only`,
+    `full body visible`,
+    `centered on canvas`,
+    `plain empty background`,
+    `retro game sprite`,
+    `clean readable silhouette`,
+    `clear face, outfit, and main prop`,
     `${profile.demographic} character presentation`,
     `${profile.presentation} styling`,
     reference,
-    `single full-body sprite concept`,
-    `front or 3/4 front presentation`,
-    `clean silhouette readable at a glance`,
-    `clustered pixels, hard edges, no anti-aliasing`,
-    `limited color palette with bold ramps`,
-    `centered character only`,
-    `transparent background via solid chroma key magenta`,
+    `clustered pixels`,
+    `hard edges`,
+    `no anti-aliasing`,
+    `limited color palette`,
+    `around ${profile.colorCount} main colors`,
     `canvas ${canvasSize}x${canvasSize}`,
     `colors: ${profile.baseColors}`,
     `silhouette: ${profile.silhouette}`,
@@ -184,7 +189,7 @@ function buildFramePrompt(profile, options = {}) {
 
   return [
     `pixel art sprite frame of a ${profile.promptBase}`,
-    `top-down action-adventure sprite`,
+    `single character sprite frame`,
     `${animation.label} animation frame`,
     `facing ${direction}`,
     phaseText,
@@ -192,15 +197,16 @@ function buildFramePrompt(profile, options = {}) {
     reference,
     `same character identity across all frames`,
     `consistent face, hairstyle, outfit, colors, and proportions`,
-    `in the quality range of iconic 16-bit console game sprites`,
+    `retro game sprite`,
     `clean pixel art`,
     `hard edges`,
     `no anti-aliasing`,
     `clustered pixels and clean outlines`,
     `limited color palette with intentional ramps`,
+    `around ${profile.colorCount} main colors`,
     `readable hands, boots, and face at small size`,
     `centered full body`,
-    `transparent background via solid chroma key magenta`,
+    `plain solid magenta background`,
     `canvas ${canvasSize}x${canvasSize}`,
     animation.prompt,
     motion.prompt,
@@ -211,6 +217,17 @@ function buildFramePrompt(profile, options = {}) {
 
 function buildNegativePrompt() {
   return [
+    'abstract',
+    'geometric pattern',
+    'poster',
+    'ui',
+    'hud',
+    'panel layout',
+    'multiple characters',
+    'cropped body',
+    'close-up',
+    'background scene',
+    'environment',
     'blurry',
     'smooth shading',
     'realistic',
@@ -230,6 +247,8 @@ function buildNegativePrompt() {
     'washed out palette',
     'tiny unreadable details',
     'double outline',
+    'sprite sheet',
+    'texture atlas',
   ].join(', ');
 }
 
