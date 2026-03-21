@@ -6,9 +6,14 @@ const http = require('http');
 const { getConfig } = require('../core/getConfig');
 const { getServiceStatus } = require('../core/getServiceStatus');
 const { improveSpritePrompt } = require('../openai/improveSpritePrompt');
+const { assembleSpriteSheet } = require('../pipelines/assembleSpriteSheet');
 const { createSpritePlan } = require('../pipelines/createSpritePlan');
+const { generateAnimationFrames } = require('../pipelines/generateAnimationFrames');
+const { generateBaseSprite } = require('../pipelines/generateBaseSprite');
 const { generateSingleFrame } = require('../pipelines/generateSingleFrame');
 const { generateSpritePreview } = require('../pipelines/generateSpritePreview');
+const { loadPlanResult } = require('../pipelines/loadPlanResult');
+const { runFullSpritePipeline } = require('../pipelines/runFullSpritePipeline');
 
 const PORT = Number(process.env.PORT || 3000);
 const PUBLIC_DIR = path.resolve(__dirname, 'public');
@@ -30,19 +35,7 @@ function startServer() {
 
       if (req.method === 'POST' && req.url === '/api/sprite-plans') {
         const body = await readJsonBody(req);
-        const result = createSpritePlan({
-          request: body.request,
-          presetId: body.presetId,
-          character: {
-            name: body.name,
-            race: body.race,
-            className: body.className,
-            animationType: body.animationType,
-            perspective: body.perspective,
-            frameSize: body.frameSize,
-            prompt: body.request
-          }
-        });
+        const result = buildPlanResult(body);
 
         return sendJson(res, 201, {
           ok: true,
@@ -54,19 +47,7 @@ function startServer() {
 
       if (req.method === 'POST' && req.url === '/api/sprite-previews') {
         const body = await readJsonBody(req);
-        const result = createSpritePlan({
-          request: body.request,
-          presetId: body.presetId,
-          character: {
-            name: body.name,
-            race: body.race,
-            className: body.className,
-            animationType: body.animationType,
-            perspective: body.perspective,
-            frameSize: body.frameSize,
-            prompt: body.request
-          }
-        });
+        const result = buildPlanResult(body);
         const preview = await generateSpritePreview(result);
 
         return sendJson(res, 201, {
@@ -82,7 +63,70 @@ function startServer() {
 
       if (req.method === 'POST' && req.url === '/api/frame-previews') {
         const body = await readJsonBody(req);
-        const result = createSpritePlan({
+        const result = buildPlanResult(body);
+        const frameResult = await generateSingleFrame(result, body.direction, body.frameIndex);
+
+        return sendJson(res, 201, {
+          ok: true,
+          manifestPath: result.manifestPath,
+          outputDir: result.runOutputDir,
+          frameImagePath: frameResult.frameImagePath,
+          frameManifestPath: frameResult.frameManifestPath,
+          frame: frameResult.frame,
+          payload: frameResult.payload,
+          plan: result.plan
+        });
+      }
+
+      if (req.method === 'POST' && req.url === '/api/base-sprites') {
+        const body = await readJsonBody(req);
+        const result = buildPlanResult(body);
+        const baseSprite = await generateBaseSprite(result);
+
+        return sendJson(res, 201, {
+          ok: true,
+          manifestPath: result.manifestPath,
+          outputDir: result.runOutputDir,
+          baseSpriteImagePath: baseSprite.baseSpriteImagePath,
+          baseSpriteManifestPath: baseSprite.baseSpriteManifestPath,
+          payload: baseSprite.payload,
+          plan: result.plan
+        });
+      }
+
+      if (req.method === 'POST' && req.url === '/api/animation-batches') {
+        const body = await readJsonBody(req);
+        const result = buildPlanResult(body);
+        const frames = await generateAnimationFrames(result);
+
+        return sendJson(res, 201, {
+          ok: true,
+          manifestPath: result.manifestPath,
+          outputDir: result.runOutputDir,
+          framesManifestPath: frames.framesManifestPath,
+          generatedFrames: frames.generatedFrames,
+          plan: result.plan
+        });
+      }
+
+      if (req.method === 'POST' && req.url === '/api/sprite-sheets') {
+        const body = await readJsonBody(req);
+        const result = buildPlanResult(body);
+        const spriteSheet = assembleSpriteSheet(result);
+
+        return sendJson(res, 201, {
+          ok: true,
+          manifestPath: result.manifestPath,
+          outputDir: result.runOutputDir,
+          spriteSheetPath: spriteSheet.spriteSheetPath,
+          spriteSheetManifestPath: spriteSheet.spriteSheetManifestPath,
+          plan: result.plan
+        });
+      }
+
+      if (req.method === 'POST' && req.url === '/api/full-pipelines') {
+        const body = await readJsonBody(req);
+        const result = await runFullSpritePipeline({
           request: body.request,
           presetId: body.presetId,
           character: {
@@ -95,16 +139,17 @@ function startServer() {
             prompt: body.request
           }
         });
-        const frameResult = await generateSingleFrame(result, body.direction, body.frameIndex);
 
         return sendJson(res, 201, {
           ok: true,
           manifestPath: result.manifestPath,
           outputDir: result.runOutputDir,
-          frameImagePath: frameResult.frameImagePath,
-          frameManifestPath: frameResult.frameManifestPath,
-          frame: frameResult.frame,
-          payload: frameResult.payload,
+          baseSpriteImagePath: result.baseSprite.baseSpriteImagePath,
+          baseSpriteManifestPath: result.baseSprite.baseSpriteManifestPath,
+          framesManifestPath: result.frames.framesManifestPath,
+          generatedFrames: result.frames.generatedFrames,
+          spriteSheetPath: result.spriteSheet.spriteSheetPath,
+          spriteSheetManifestPath: result.spriteSheet.spriteSheetManifestPath,
           plan: result.plan
         });
       }
@@ -140,8 +185,11 @@ function startServer() {
         ok: false,
         error: error.message,
         code: error.code || 'INTERNAL_ERROR',
+        baseSpriteManifestPath: error.baseSpriteManifestPath || null,
         previewManifestPath: error.previewManifestPath || null,
-        frameManifestPath: error.frameManifestPath || null
+        frameManifestPath: error.frameManifestPath || null,
+        framesManifestPath: error.framesManifestPath || null,
+        spriteSheetManifestPath: error.spriteSheetManifestPath || null
       });
     }
   });
@@ -212,6 +260,26 @@ function readJsonBody(req) {
 function sendJson(res, statusCode, data) {
   res.writeHead(statusCode, { 'Content-Type': 'application/json; charset=utf-8' });
   res.end(JSON.stringify(data, null, 2));
+}
+
+function buildPlanResult(body) {
+  if (body.manifestPath) {
+    return loadPlanResult(body.manifestPath);
+  }
+
+  return createSpritePlan({
+    request: body.request,
+    presetId: body.presetId,
+    character: {
+      name: body.name,
+      race: body.race,
+      className: body.className,
+      animationType: body.animationType,
+      perspective: body.perspective,
+      frameSize: body.frameSize,
+      prompt: body.request
+    }
+  });
 }
 
 module.exports = {

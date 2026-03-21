@@ -21,7 +21,8 @@ function buildPreviewPayload(plan) {
     cfg_scale: 7,
     sampler_name: 'Euler',
     batch_size: 1,
-    n_iter: 1
+    n_iter: 1,
+    seed: plan.seeds.preview
   };
 }
 

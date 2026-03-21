@@ -9,6 +9,10 @@
     "doctor": "node src/index.js doctor",
     "sprite": "node src/index.js sprite",
     "sprite:create": "node src/index.js sprite:create",
+    "sprite:base": "node src/index.js sprite:base",
+    "sprite:frames": "node src/index.js sprite:frames",
+    "sprite:sheet": "node src/index.js sprite:sheet",
+    "sprite:run": "node src/index.js sprite:run",
     "web": "node src/index.js web"
   },
   "engines": {

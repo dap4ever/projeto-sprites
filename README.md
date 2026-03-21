@@ -1,85 +1,93 @@
 # Game Asset Forge
 
-Novo recomeço do projeto com foco em um sistema próprio de geração de assets para jogos usando IA como acelerador de pipeline.
+Projeto focado em um pipeline proprio para gerar pixel art de personagens com IA, mas com controle tecnico suficiente para virar asset de jogo e nao so imagem solta.
 
-## Visão
+## Visao
 
-Este repositório vai evoluir para um conjunto de pipelines capazes de gerar:
+O objetivo da fase 1 e fechar um fluxo pratico para personagens em pixel art:
 
-- sprites 2D consistentes
-- texturas e props
-- personagens e referências para 3D
-- exportações prontas para engine
+- definir o personagem
+- melhorar o prompt quando necessario
+- gerar um base sprite
+- gerar uma animacao por vez
+- montar a sprite sheet final
 
-A ideia central não é pedir uma sprite sheet pronta para a IA. O sistema vai montar o resultado em etapas, com consistência, validação e exportação final.
+O produto nao depende de pedir uma sprite sheet pronta. Ele monta o resultado em etapas para ganhar consistencia, rastreabilidade e repetibilidade.
 
-## Estrutura Inicial
+## Estrutura
 
 ```text
 .
-├── README.md
-├── docs/
-│   ├── architecture.md
-│   └── agile-roadmap.md
-└── app/
-    ├── package.json
-    └── src/
-        ├── index.js
-        ├── cli/
-        ├── core/
-        ├── pipelines/
-        └── presets/
+|-- README.md
+|-- docs/
+`-- app/
+    |-- package.json
+    `-- src/
+        |-- cli/
+        |-- core/
+        |-- openai/
+        |-- pipelines/
+        |-- presets/
+        |-- prompts/
+        |-- providers/
+        |-- tools/
+        `-- web/
 ```
 
-## Começo Rápido
+## Fluxo Atual da Fase 1
+
+1. criar o sprite plan
+2. melhorar o prompt se necessario
+3. gerar o base sprite
+4. gerar os frames da animacao selecionada
+5. montar a sprite sheet final
+
+Tambem existe um atalho para rodar tudo de ponta a ponta.
+
+## Comandos Principais
 
 ```powershell
 cd app
-npm install
-npm run doctor
-npm run sprite -- wizard
+node src/index.js doctor
+node src/index.js web
+node src/index.js sprite:create wizard
+node src/index.js sprite:base wizard
+node src/index.js sprite:frames wizard
+node src/index.js sprite:sheet wizard
+node src/index.js sprite:run wizard
 ```
 
 ## Estado Atual
 
-O projeto foi reiniciado do zero.
+O MVP da fase 1 esta implementado.
 
-Hoje já existe:
+Ja existe no projeto:
 
-- CLI inicial em Node.js
-- provider local genérico
-- front-end para criação de planos
-- prompt builder
+- CLI em Node.js
+- provider local generico para backends compativeis com `sdapi/v1`
+- front-end para planejamento e execucao do pipeline
 - improve prompt com OpenAI
-- manifesto estruturado por execução
-- seleção de animação por vez: `idle`, `walk`, `hurt`
-- roadmap ágil para programação e gestão
+- base sprite generation
+- frame preview
+- frame batch generation
+- sprite sheet assembly
+- manifests estruturados por etapa
+- suporte a `idle`, `walk` e `hurt`
+
+## Dependencias de Runtime
+
+- Node.js 20+
+- Python 3 com Pillow para montagem da sprite sheet
+- backend local compativel com `sdapi/v1`
+- opcional: `OPENAI_API_KEY` para Improve Prompt
 
 ## Documentos
 
 - arquitetura: [docs/architecture.md](docs/architecture.md)
-- roadmap ágil: [docs/agile-roadmap.md](docs/agile-roadmap.md)
+- roadmap agil: [docs/agile-roadmap.md](docs/agile-roadmap.md)
 - spec de pixel art: [docs/pixel-art-spec.md](docs/pixel-art-spec.md)
 - logica da sprite sheet: [docs/spritesheet-logic.md](docs/spritesheet-logic.md)
 - engenharia de prompt: [docs/prompt-engineering.md](docs/prompt-engineering.md)
-
-## Foco Atual
-
-Vamos focar somente em pixel art na primeira fase.
-
-Status das sprints:
-
-- `Sprint 0`: concluída
-- `Sprint 1`: concluída
-- `Sprint 2`: quase concluída
-- `Sprint 3`: ainda não iniciada de verdade
-- `Sprint 4`: ainda não iniciada
-
-Próximos passos recomendados:
-
-1. fechar a Sprint 2 com preview funcionando ponta a ponta
-2. iniciar geração real de frames por animação
-3. depois validar e montar a sprite sheet final
 
 ## Backup do Projeto Antigo
 

@@ -2,6 +2,7 @@
 
 const { buildAnimationSpec } = require('./buildAnimationSpec');
 const { buildFramePlan } = require('./buildFramePlan');
+const { createStableSeed } = require('../core/createStableSeed');
 const { buildSpritePrompt } = require('../prompts/buildSpritePrompt');
 
 function buildSpritePlan({ character, preset, config, request }) {
@@ -38,6 +39,13 @@ function buildSpritePlan({ character, preset, config, request }) {
     },
     sheet
   });
+  const identitySeed = createStableSeed([
+    character.name,
+    character.race,
+    character.className,
+    perspective,
+    frameSize
+  ].join('|'));
 
   return {
     version: 1,
@@ -65,12 +73,24 @@ function buildSpritePlan({ character, preset, config, request }) {
       frameSize,
       prompt: character.prompt || ''
     },
+    seeds: {
+      identity: identitySeed,
+      baseSprite: identitySeed,
+      preview: identitySeed,
+      animation: identitySeed
+    },
+    outputs: {
+      baseSpriteFileName: 'base-sprite.png',
+      previewFileName: 'preview.png',
+      spriteSheetFileName: 'sprite-sheet.png'
+    },
     sheet,
     framePlan,
     prompt,
     stages: [
       'character-profile',
       'prompt-recipe',
+      'base-sprite-generation',
       `${animationType}-generation`,
       'validation',
       'sprite-sheet-export'

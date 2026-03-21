@@ -2,6 +2,7 @@
 
 const fs = require('fs');
 const path = require('path');
+const { createStableSeed } = require('../core/createStableSeed');
 const { buildFramePrompt } = require('../prompts/buildFramePrompt');
 
 function saveFramePng(base64, outputPath) {
@@ -9,6 +10,14 @@ function saveFramePng(base64, outputPath) {
 }
 
 function buildFramePayload(plan, frame) {
+  const frameSeedOffset = createStableSeed([
+    plan.character.animationType,
+    frame.direction,
+    frame.frameIndex,
+    frame.frameLabel
+  ].join('|'));
+  const frameSeed = (plan.seeds.animation + frameSeedOffset) % 2147483647;
+
   return {
     prompt: buildFramePrompt(plan, frame),
     negative_prompt: plan.prompt.negative,
@@ -18,7 +27,8 @@ function buildFramePayload(plan, frame) {
     cfg_scale: 7,
     sampler_name: 'Euler',
     batch_size: 1,
-    n_iter: 1
+    n_iter: 1,
+    seed: frameSeed
   };
 }
 

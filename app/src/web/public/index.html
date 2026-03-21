@@ -10,10 +10,10 @@
     <main class="shell">
       <section class="hero">
         <p class="eyebrow">Pixel Art Forge</p>
-        <h1>Describe the sprite you want and generate a production plan.</h1>
+        <h1>Describe the sprite you want and generate a full pixel-art pipeline.</h1>
         <p class="lede">
-          This UI captures your artistic intent first. The backend then saves a structured plan
-          we can evolve into real pixel-art generation.
+          This UI now follows the real product order: define the character, generate a base sprite,
+          build the animation frames, and export a final sprite sheet.
         </p>
       </section>
 
@@ -176,9 +176,13 @@
 
           <div class="button-row">
             <button id="submit-button" class="button" type="submit">Create Sprite Plan</button>
+            <button id="base-sprite-button" class="button button-secondary" type="button">Generate Base Sprite</button>
             <button id="preview-button" class="button button-secondary" type="button">Generate Preview</button>
             <button id="frame-button" class="button button-secondary" type="button">Generate Frame</button>
+            <button id="batch-button" class="button button-secondary" type="button">Generate Animation Batch</button>
+            <button id="sheet-button" class="button button-secondary" type="button">Build Sprite Sheet</button>
             <button id="improve-button" class="button button-secondary" type="button">Improve Prompt</button>
+            <button id="full-pipeline-button" class="button button-secondary" type="button">Run Full Pipeline</button>
           </div>
         </form>
       </section>
@@ -198,6 +202,11 @@
             <article class="info-card">
               <p class="eyebrow">Identity</p>
               <div id="identity-summary" class="summary-lines"></div>
+            </article>
+
+            <article class="info-card">
+              <p class="eyebrow">Current Run</p>
+              <div id="run-summary" class="summary-lines"></div>
             </article>
 
             <article class="info-card">
@@ -250,6 +259,11 @@
             </article>
 
             <article class="info-card span-2">
+              <p class="eyebrow">Base Sprite Output</p>
+              <div id="base-sprite-output" class="summary-lines"></div>
+            </article>
+
+            <article class="info-card span-2">
               <p class="eyebrow">Preview Output</p>
               <div id="preview-output" class="summary-lines"></div>
             </article>
@@ -257,6 +271,16 @@
             <article class="info-card span-2">
               <p class="eyebrow">Frame Output</p>
               <div id="frame-output" class="summary-lines"></div>
+            </article>
+
+            <article class="info-card span-2">
+              <p class="eyebrow">Batch Output</p>
+              <div id="batch-output" class="summary-lines"></div>
+            </article>
+
+            <article class="info-card span-2">
+              <p class="eyebrow">Sprite Sheet Output</p>
+              <div id="sheet-output" class="summary-lines"></div>
             </article>
 
             <article class="info-card span-2">
