@@ -2,6 +2,7 @@
 
 const fs = require('fs');
 const path = require('path');
+const { buildFramePrompt } = require('../prompts/buildFramePrompt');
 
 function saveFramePng(base64, outputPath) {
   fs.writeFileSync(outputPath, Buffer.from(base64, 'base64'));
@@ -9,12 +10,7 @@ function saveFramePng(base64, outputPath) {
 
 function buildFramePayload(plan, frame) {
   return {
-    prompt: [
-      plan.prompt.positive,
-      `direction ${frame.direction}`,
-      `frame label ${frame.frameLabel}`,
-      `frame index ${frame.frameIndex}`
-    ].join(', '),
+    prompt: buildFramePrompt(plan, frame),
     negative_prompt: plan.prompt.negative,
     width: plan.character.frameSize,
     height: plan.character.frameSize,

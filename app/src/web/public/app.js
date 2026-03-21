@@ -49,6 +49,11 @@ refreshStatusButton.addEventListener('click', async () => {
   await refreshServiceStatus();
 });
 
+form.animationType.addEventListener('change', () => {
+  syncFrameIndexOptions(form.animationType.value);
+});
+
+syncFrameIndexOptions(form.animationType.value);
 refreshServiceStatus();
 
 async function submitPlan(endpoint, defaultLabel, button) {
@@ -58,7 +63,7 @@ async function submitPlan(endpoint, defaultLabel, button) {
   previewButton.disabled = true;
   frameButton.disabled = true;
   improveButton.disabled = true;
-  button.textContent = endpoint === '/api/sprite-previews' ? 'Generating...' : 'Creating...';
+  button.textContent = endpoint === '/api/sprite-plans' ? 'Creating...' : 'Generating...';
   emptyState.textContent = 'Saving your sprite plan...';
   emptyState.classList.remove('hidden');
   resultView.classList.add('hidden');
@@ -117,6 +122,7 @@ async function improvePrompt() {
 
   submitButton.disabled = true;
   previewButton.disabled = true;
+  frameButton.disabled = true;
   improveButton.disabled = true;
   improveButton.textContent = 'Improving...';
   emptyState.textContent = 'Improving your prompt with OpenAI...';
@@ -145,6 +151,7 @@ async function improvePrompt() {
   } finally {
     submitButton.disabled = false;
     previewButton.disabled = false;
+    frameButton.disabled = false;
     improveButton.disabled = false;
     improveButton.textContent = 'Improve Prompt';
   }
@@ -280,6 +287,23 @@ function renderFramePlan(framePlanData) {
       `${frame.frameLabel} -> ${frame.fileName}`
     );
   }
+}
+
+function syncFrameIndexOptions(animationType) {
+  const frameSelect = form.frameIndex;
+  const maxIndex = animationType === 'walk' ? 3 : 1;
+  const currentValue = Number(frameSelect.value || 0);
+
+  frameSelect.innerHTML = '';
+
+  for (let index = 0; index <= maxIndex; index += 1) {
+    const option = document.createElement('option');
+    option.value = String(index);
+    option.textContent = String(index);
+    frameSelect.appendChild(option);
+  }
+
+  frameSelect.value = String(Math.min(currentValue, maxIndex));
 }
 
 function buildPayload() {
