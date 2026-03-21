@@ -1,0 +1,20 @@
+{
+  "name": "game-asset-forge",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Modular AI-assisted game asset pipeline",
+  "main": "src/index.js",
+  "scripts": {
+    "start": "node src/index.js",
+    "doctor": "node src/index.js doctor",
+    "sprite": "node src/index.js sprite",
+    "sprite:create": "node src/index.js sprite:create",
+    "web": "node src/index.js web"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "dependencies": {
+    "openai": "^6.32.0"
+  }
+}

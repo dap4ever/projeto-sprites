@@ -1,0 +1,283 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Game Asset Forge</title>
+    <link rel="stylesheet" href="/styles.css">
+  </head>
+  <body>
+    <main class="shell">
+      <section class="hero">
+        <p class="eyebrow">Pixel Art Forge</p>
+        <h1>Describe the sprite you want and generate a production plan.</h1>
+        <p class="lede">
+          This UI captures your artistic intent first. The backend then saves a structured plan
+          we can evolve into real pixel-art generation.
+        </p>
+      </section>
+
+      <section class="panel service-panel">
+        <div class="service-header">
+          <div>
+            <p class="eyebrow">Environment</p>
+            <h2 class="service-title">Service status</h2>
+          </div>
+          <button id="refresh-status-button" class="button button-secondary" type="button">Refresh Status</button>
+        </div>
+
+        <div class="service-grid">
+          <article class="service-card">
+            <p class="mini-title">Stable Diffusion Local</p>
+            <div id="backend-status-badge" class="status-badge status-warn">Checking...</div>
+            <p id="backend-status-text" class="service-copy">Waiting for status.</p>
+          </article>
+
+          <article class="service-card">
+            <p class="mini-title">OpenAI Improve Prompt</p>
+            <div id="openai-status-badge" class="status-badge status-warn">Checking...</div>
+            <p id="openai-status-text" class="service-copy">Waiting for status.</p>
+          </article>
+
+          <article class="service-card">
+            <p class="mini-title">Environment File</p>
+            <div id="env-status-badge" class="status-badge status-warn">Checking...</div>
+            <p id="env-status-text" class="service-copy">Waiting for status.</p>
+          </article>
+        </div>
+      </section>
+
+      <section class="panel">
+        <form id="sprite-form" class="form">
+          <article class="direction-card">
+            <div>
+              <p class="eyebrow">Art Direction</p>
+              <h2 class="direction-title">Survivors-like readability with a darker Diablo-style mood.</h2>
+              <p class="direction-copy">
+                Improve Prompt uses these references to tighten your request before it goes into the
+                sprite pipeline.
+              </p>
+            </div>
+
+            <div class="direction-grid">
+              <div>
+                <p class="mini-title">Reference Games</p>
+                <div class="tag-list">
+                  <span class="tag">Halls of Torment</span>
+                  <span class="tag">Vampire Survivors</span>
+                  <span class="tag">Brotato</span>
+                  <span class="tag">Soulstone Survivors</span>
+                  <span class="tag">20 Minutes Till Dawn</span>
+                </div>
+              </div>
+
+              <div>
+                <p class="mini-title">Target Mood</p>
+                <div class="tag-list">
+                  <span class="tag">Dark fantasy</span>
+                  <span class="tag">Diablo-like atmosphere</span>
+                  <span class="tag">Readable combat silhouettes</span>
+                  <span class="tag">True pixel art</span>
+                </div>
+              </div>
+            </div>
+          </article>
+
+          <label class="field">
+            <span>Character Name</span>
+            <input id="name" name="name" type="text" placeholder="wizard" required>
+          </label>
+
+          <div class="grid">
+            <label class="field">
+              <span>Race</span>
+              <select id="race" name="race">
+                <option value="human">Human</option>
+                <option value="elf">Elf</option>
+                <option value="dwarf">Dwarf</option>
+                <option value="orc">Orc</option>
+                <option value="undead">Undead</option>
+              </select>
+            </label>
+
+            <label class="field">
+              <span>Class</span>
+              <select id="className" name="className">
+                <option value="mage">Mage</option>
+                <option value="warrior">Warrior</option>
+                <option value="archer">Archer</option>
+                <option value="rogue">Rogue</option>
+                <option value="paladin">Paladin</option>
+                <option value="necromancer">Necromancer</option>
+              </select>
+            </label>
+          </div>
+
+          <div class="grid">
+            <label class="field">
+              <span>Perspective</span>
+              <select id="perspective" name="perspective">
+                <option value="top-down">Top-down</option>
+                <option value="side-view">Side view</option>
+                <option value="three-quarter">3/4</option>
+              </select>
+            </label>
+
+            <label class="field">
+              <span>Frame Size</span>
+              <select id="frameSize" name="frameSize">
+                <option value="32">32x32</option>
+                <option value="64" selected>64x64</option>
+              </select>
+            </label>
+          </div>
+
+          <label class="field">
+            <span>Animation</span>
+            <select id="animationType" name="animationType">
+              <option value="idle">Idle</option>
+              <option value="walk" selected>Walk</option>
+              <option value="hurt">Hurt</option>
+            </select>
+          </label>
+
+          <div class="grid">
+            <label class="field">
+              <span>Direction</span>
+              <select id="direction" name="direction">
+                <option value="down">Down</option>
+                <option value="left">Left</option>
+                <option value="right">Right</option>
+                <option value="up">Up</option>
+              </select>
+            </label>
+
+            <label class="field">
+              <span>Frame Index</span>
+              <select id="frameIndex" name="frameIndex">
+                <option value="0">0</option>
+                <option value="1">1</option>
+                <option value="2">2</option>
+                <option value="3">3</option>
+              </select>
+            </label>
+          </div>
+
+          <label class="field">
+            <span>What sprite do you want?</span>
+            <textarea
+              id="request"
+              name="request"
+              rows="8"
+              placeholder="Top-down pixel art wizard with strong silhouette, readable staff, dark fantasy mood, transparent background..."
+              required
+            ></textarea>
+          </label>
+
+          <div class="button-row">
+            <button id="submit-button" class="button" type="submit">Create Sprite Plan</button>
+            <button id="preview-button" class="button button-secondary" type="button">Generate Preview</button>
+            <button id="frame-button" class="button button-secondary" type="button">Generate Frame</button>
+            <button id="improve-button" class="button button-secondary" type="button">Improve Prompt</button>
+          </div>
+        </form>
+      </section>
+
+      <section class="panel result-panel">
+        <div class="result-header">
+          <p class="eyebrow">Saved Output</p>
+          <h2>Latest generated plan</h2>
+        </div>
+
+        <div id="empty-state" class="empty-state">
+          Waiting for your first request.
+        </div>
+
+        <div id="result-view" class="result-view hidden">
+          <div class="result-grid">
+            <article class="info-card">
+              <p class="eyebrow">Identity</p>
+              <div id="identity-summary" class="summary-lines"></div>
+            </article>
+
+            <article class="info-card">
+              <p class="eyebrow">Sheet Logic</p>
+              <div id="sheet-summary" class="summary-lines"></div>
+            </article>
+
+            <article class="info-card">
+              <p class="eyebrow">Active Animation</p>
+              <div id="animation-summary" class="summary-lines"></div>
+            </article>
+
+            <article class="info-card">
+              <p class="eyebrow">Frame Labels</p>
+              <div id="frame-labels" class="tag-list"></div>
+            </article>
+
+            <article class="info-card span-2">
+              <p class="eyebrow">Frame Plan</p>
+              <div id="frame-plan" class="summary-lines"></div>
+            </article>
+
+            <article class="info-card">
+              <p class="eyebrow">Race Traits</p>
+              <div id="race-traits" class="tag-list"></div>
+            </article>
+
+            <article class="info-card">
+              <p class="eyebrow">Class Traits</p>
+              <div id="class-traits" class="tag-list"></div>
+            </article>
+
+            <article class="info-card span-2">
+              <p class="eyebrow">Prompt Recipe</p>
+              <div class="recipe-grid">
+                <div>
+                  <p class="mini-title">Structural Rules</p>
+                  <div id="structural-rules" class="tag-list"></div>
+                </div>
+                <div>
+                  <p class="mini-title">Style Rules</p>
+                  <div id="style-rules" class="tag-list"></div>
+                </div>
+              </div>
+            </article>
+
+            <article class="info-card span-2">
+              <p class="eyebrow">Prompt Improvement</p>
+              <div id="improve-output" class="summary-lines"></div>
+            </article>
+
+            <article class="info-card span-2">
+              <p class="eyebrow">Preview Output</p>
+              <div id="preview-output" class="summary-lines"></div>
+            </article>
+
+            <article class="info-card span-2">
+              <p class="eyebrow">Frame Output</p>
+              <div id="frame-output" class="summary-lines"></div>
+            </article>
+
+            <article class="info-card span-2">
+              <p class="eyebrow">Positive Prompt</p>
+              <pre id="positive-prompt" class="result-block"></pre>
+            </article>
+
+            <article class="info-card span-2">
+              <p class="eyebrow">Negative Prompt</p>
+              <pre id="negative-prompt" class="result-block"></pre>
+            </article>
+
+            <article class="info-card span-2">
+              <p class="eyebrow">Raw Output</p>
+              <pre id="result" class="result"></pre>
+            </article>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <script src="/app.js"></script>
+  </body>
+  </html>
